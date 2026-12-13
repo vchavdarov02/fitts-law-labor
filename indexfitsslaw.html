@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fitts'-Law-Labor</title>
+<meta name="claude:search" content="Interaktives Labor zu Fitts' Law. Man klickt abwechselnd auf zwei Balken in verschiedener Breite und Entfernung, dann auf einen Dialog mit OK und Abbrechen in zwei Versionen. Die Seite misst Zeit und Fehlklicks, zeigt Diagramm und Auswertung und sammelt Feedback. Schlichte Prototyp-Optik, Bedienung mit Maus oder Touch.">
+<style>
+:root{ /* Prototyp: schlicht, eine Spalte, Systemschrift */
+--bg:#FFFFFF;--panel:#FFFFFF;--ink:#111111;--mute:#555555;--line:#BBBBBB;--acc:#0057B8;--acc2:#0057B8;--ok:#2E7D32;--bad:#C62828;
+--f-body:Arial,Helvetica,sans-serif;--f-mono:"Courier New",monospace;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body)}
+h1,h2,h3,h4{text-wrap:balance;line-height:1.2;margin:0}
+button,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:900px;margin:0 auto;padding:0 16px 48px}
+header{padding:20px 0 8px}
+header .tag{font-size:13px;color:var(--mute)}
+header h1{font-size:26px;margin:4px 0 6px}
+header p{margin:0;color:var(--mute);max-width:62ch}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
+nav button{padding:6px 12px;background:#EEEEEE;border:1px solid #999;border-radius:2px;cursor:pointer}
+nav button small{display:none}
+nav button[aria-current="step"]{background:#FFFFFF;border-color:#111;font-weight:bold}
+.panel{border:1px solid var(--line);padding:16px}
+.panel h2{font-size:20px;margin-bottom:6px}
+.lead{color:var(--mute);margin:0 0 14px;max-width:68ch}
+.formula{font:14px var(--f-mono);margin:0 0 12px}
+.btn{background:#EEEEEE;color:#111;border:1px solid #888;border-radius:2px;padding:6px 14px;cursor:pointer}
+.btn.sec{background:#FFFFFF}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.info{font:500 13px var(--f-mono);color:var(--mute)}
+.prog{height:6px;background:#E5E5E5;margin:8px 0}
+.prog i{display:block;height:100%;width:0;background:var(--acc2);transition:width .2s}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<div class="wrap">
+<header>
+  <div class="tag">Prototyp 1 – Miniprojekt 2</div>
+  <h1>Fitts'-Law-Labor</h1>
+  <p>Miss, wie schnell du Buttons triffst, und vergleiche danach zwei Versionen eines Dialogs. Das dauert etwa fünf Minuten und läuft direkt im Browser.</p>
+</header>
+<nav aria-label="Schritte">
+  <button type="button" aria-current="step" data-n="1">1. Klick-Test<small>Breite und Abstand messen</small></button>
+  <button type="button" aria-current="false" data-n="2">2. Dialog-Test<small>Original und Redesign</small></button>
+  <button type="button" aria-current="false" data-n="3">3. Auswertung<small>Ergebnis und Feedback</small></button>
+</nav>
+
+<section class="step panel" id="s1">
+<style>
+.stage1{position:relative;height:200px;background:#F5F5F5;border:1px solid #999;touch-action:none;user-select:none;overflow:hidden}
+.stage1 .bar{position:absolute;top:0;bottom:0;background:#CCCCCC}
+.stage1 .bar.on{background:var(--acc)}
+.stage1.miss,.stage2.miss{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad)}
+</style>
+<h2>Klick-Test</h2>
+<p class="lead">Zwei Balken stehen sich gegenüber. Klicke den blauen Balken, dann springt das Ziel auf die andere Seite. Insgesamt gibt es 9 Runden mit verschiedener Breite und verschiedenem Abstand.</p>
+<div class="formula">Zeit = a + b · log₂(Abstand / Breite + 1)</div>
+<div class="row"><button class="btn" id="t1btn" type="button">Test 1 starten</button><span class="info" id="t1info">Noch nicht gestartet</span></div>
+<div class="prog" aria-hidden="true"><i id="bar1"></i></div>
+<div class="stage1" id="stage1" aria-label="Testfläche">
+  <div class="bar"></div><div class="bar"></div>
+</div>
+<p class="note" id="t1hint">Tipp: Klicke so schnell und genau wie möglich. Ein Klick neben das Ziel zählt als Fehlklick.</p>
+<div class="row" id="t1done" hidden><span>Geschafft.</span><button class="btn" type="button" data-go="2">Weiter zum Dialog-Test</button></div>
+</section>
+
+<section class="step panel" id="s2" hidden>
+<style>
+.stage2{position:relative;height:300px;background:#F5F5F5;border:1px solid #999;touch-action:none;user-select:none;overflow:hidden}
+.startpt{position:absolute;left:12px;bottom:12px;width:64px;height:64px;border-radius:50%;border:1px solid #333;background:#DDDDDD;color:#111;cursor:pointer}
+.dlg{position:absolute;left:50%;top:30px;transform:translateX(-50%);width:min(420px,calc(100% - 24px));height:200px;background:#FFFFFF;border:1px solid #333;padding:14px 16px}
+.dlg h4{font-size:16px;margin-bottom:6px}
+.dlg p{margin:0;font-size:14px;color:var(--mute)}
+.dlg .btns{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:6px}
+.dlg button{background:#EEEEEE;border:1px solid #666;border-radius:2px;cursor:pointer}
+.dlg.vA .btns{justify-content:flex-end}
+.dlg.vA button{font-size:11px;padding:2px 8px;height:22px}
+.dlg.vB .btns{justify-content:space-between;align-items:flex-end}
+.dlg.vB #ok{order:-1;width:55%;height:52px;font-size:18px}
+.dlg.vB #cancel{font-size:11px;padding:2px 8px;height:22px}
+</style>
+<h2>Dialog-Test</h2>
+<p class="lead">Jetzt kommt eine alltägliche Aufgabe. Klicke auf „Start“, dann erscheint ein Dialog. Klicke dort auf <b>OK</b>. Du siehst zwei Versionen des Dialogs, jede 6 Mal. Ein Klick auf „Abbrechen“ zählt als Fehlklick.</p>
+<div class="row"><button class="btn" id="t2btn" type="button">Test 2 starten</button><span class="info" id="t2info">Noch nicht gestartet</span></div>
+<div class="stage2" id="stage2" aria-label="Testfläche für den Dialog">
+  <button class="startpt" id="startpt" type="button" hidden>Start</button>
+  <div class="dlg vA" id="dlg" role="dialog" aria-label="Dialog" hidden>
+    <h4>Änderungen speichern?</h4>
+    <p>Dein Dokument enthält ungespeicherte Änderungen.</p>
+    <div class="btns"><button id="cancel" type="button">Abbrechen</button><button id="ok" type="button">OK</button></div>
+  </div>
+</div>
+<div class="row"><button class="btn sec" id="t2next" type="button" hidden>Weiter zu Dialog 2</button></div>
+<div class="row" id="t2done" hidden><span>Geschafft.</span><button class="btn" type="button" data-go="3">Zur Auswertung</button></div>
+</section>
+
+<section class="step panel" id="s3" hidden>
+<style>
+.empty{border:1px solid var(--line);padding:12px}
+.tagx{font-size:13px;font-weight:normal;color:var(--mute);margin-left:8px}
+.res h3{font-size:17px;margin:22px 0 8px}
+.verdict{margin:10px 0}
+.tablebox{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font:14px var(--f-mono);font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:500}
+svg.chart{width:100%;height:auto;display:block}
+.chart .pt{fill:var(--acc)}.chart .ln{stroke:var(--acc2);stroke-width:2;fill:none}.chart .gr{stroke:var(--line);stroke-width:1}
+.chart text{fill:var(--mute);font:11px var(--f-mono)}
+.cmp{display:grid;gap:8px;margin:8px 0}
+.cmp .l{font-size:14px;margin-bottom:2px}
+.cmp .b{height:18px;background:#888;min-width:2px}
+.cmp .b.n{background:#BBBBBB}
+form.fb{display:grid;gap:12px;max-width:560px}
+form.fb label{display:grid;gap:4px;font-size:14px;font-weight:500}
+form.fb select,form.fb textarea{padding:4px;border:1px solid #999;font-weight:400}
+.fblist{margin:10px 0;padding-left:18px}
+.export{width:100%;min-height:120px;font:12px var(--f-mono);padding:6px;border:1px solid #999}
+</style>
+<h2>Auswertung<span class="tagx" id="sampleTag" hidden>Beispieldaten</span></h2>
+<div class="empty" id="empty">
+  <p style="margin:0 0 10px">Hier erscheinen deine Ergebnisse, sobald du Test 1 und Test 2 gemacht hast.</p>
+  <button class="btn sec" id="sampleBtn" type="button">Beispieldaten ansehen</button>
+</div>
+<div class="res" id="res1" hidden>
+  <h3>Test 1: Zeit je Schwierigkeit</h3>
+  <svg class="chart" id="chart" viewBox="0 0 560 300" role="img" aria-label="Streudiagramm: Schwierigkeitsindex gegen Zeit"></svg>
+  <p class="note" id="reg"></p>
+  <div class="verdict" id="h1"></div>
+  <div class="tablebox"><table id="tbl"></table></div>
+</div>
+<div class="res" id="res2" hidden>
+  <h3>Test 2: Original und Redesign</h3>
+  <div class="cmp" id="cmp"></div>
+  <div class="verdict" id="h2"></div>
+</div>
+<div class="res" id="fbbox">
+  <h3>Dein Feedback</h3>
+  <p class="lead">Dieses Feedback ist der Design-Thinking-Teil: Die Rückmeldungen zeigen, was am Dialog noch verbessert werden muss.</p>
+  <form class="fb" id="fb">
+    <label for="dev">Womit hast du getestet?
+      <select id="dev"><option>Maus</option><option>Touchpad</option><option>Touchscreen</option><option>Anderes</option></select></label>
+    <label for="pref">Welcher Dialog war leichter zu bedienen?
+      <select id="pref"><option>Dialog 1</option><option>Dialog 2</option><option>Kein Unterschied</option></select></label>
+    <label for="gen">Was hat gestört oder gefehlt?
+      <textarea id="gen" rows="3"></textarea></label>
+    <label for="chg">Was würdest du am Dialog ändern?
+      <textarea id="chg" rows="3"></textarea></label>
+    <div class="row" style="margin:0"><button class="btn" type="submit">Feedback speichern</button></div>
+  </form>
+  <ul class="fblist" id="fblist"></ul>
+  <h3>Daten exportieren</h3>
+  <p class="note">Die Daten bleiben nur auf dieser Seite. Kopiere sie, wenn du sie behalten willst.</p>
+  <textarea class="export" id="export" readonly aria-label="Exportierte Daten"></textarea>
+  <div class="row"><button class="btn sec" id="copy" type="button">Daten kopieren</button><span class="info" id="copied"></span></div>
+</div>
+</section>
+</div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const fmt=x=>String(Math.round(x));
+const flash=el=>{el.classList.add('miss');setTimeout(()=>el.classList.remove('miss'),160)};
+const state={results:[],dialog:{A:null,B:null},first:null,sample:false,fb:[]};
+const T1={W:[16,32,64],F:[.3,.6,1],MOVES:6};
+const R=6;
+
+function show(n){
+  document.querySelectorAll('.step').forEach(s=>{s.hidden=s.id!=='s'+n});
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',Number(b.dataset.n)===n?'step':'false'));
+  if(n===3)renderResults();
+  window.scrollTo({top:0});
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>show(Number(b.dataset.n))));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(Number(b.dataset.go))));
+
+/* ---------- Test 1 ---------- */
+const t1={running:false,conds:[],ci:0,cond:null,active:0,times:[],errs:0,t0:null,last:0,cx:[0,0]};
+function place(){
+  const c=t1.cond,sw=$('#stage1').clientWidth,mid=sw/2;
+  t1.cx=[mid-c.D/2,mid+c.D/2];
+  document.querySelectorAll('#stage1 .bar').forEach((b,i)=>{
+    b.style.width=c.W+'px';b.style.left=(t1.cx[i]-c.W/2)+'px';b.classList.toggle('on',i===t1.active);
+  });
+}
+function beginCond(){
+  t1.cond=t1.conds[t1.ci];t1.active=0;t1.times=[];t1.errs=0;t1.t0=null;t1.running=true;place();
+  $('#t1info').textContent='Runde '+(t1.ci+1)+' von '+t1.conds.length+' · Breite '+t1.cond.W+' px · Abstand '+t1.cond.D+' px';
+  $('#t1hint').textContent='Klicke den blauen Balken. Die Zeit läuft ab dem ersten Treffer.';
+  $('#bar1').style.width=(t1.ci/t1.conds.length*100)+'%';
+}
+function startT1(){
+  const sw=$('#stage1').clientWidth;
+  const dmax=Math.max(120,Math.min(520,sw-90));
+  const c=[];
+  T1.W.forEach((W,wi)=>T1.F.forEach((f,fi)=>c.push({W,D:Math.round(dmax*f),wi,fi})));
+  t1.conds=shuffle(c);t1.ci=0;state.results=[];state.sample=false;
+  $('#t1btn').hidden=true;$('#t1done').hidden=true;
+  beginCond();
+}
+function endCond(){
+  t1.running=false;
+  const c=t1.cond;
+  state.results.push({W:c.W,D:c.D,wi:c.wi,fi:c.fi,ID:Math.log2(c.D/c.W+1),mt:mean(t1.times),errs:t1.errs});
+  t1.ci++;
+  if(t1.ci<t1.conds.length){setTimeout(beginCond,700)}
+  else{
+    $('#bar1').style.width='100%';$('#t1info').textContent='Test 1 abgeschlossen';
+    $('#t1hint').textContent='';$('#t1done').hidden=false;
+    $('#t1btn').hidden=false;$('#t1btn').textContent='Test 1 wiederholen';
+  }
+}
+$('#t1btn').addEventListener('click',startT1);
+$('#stage1').addEventListener('pointerdown',e=>{
+  if(!t1.running)return;
+  e.preventDefault();
+  const r=e.currentTarget.getBoundingClientRect();
+  const x=e.clientX-r.left;
+  const hit=Math.abs(x-t1.cx[t1.active])<=t1.cond.W/2;
+  const now=performance.now();
+  if(hit){
+    if(t1.t0===null){t1.t0=now}else{t1.times.push(now-t1.last)}
+    t1.last=now;t1.active^=1;place();
+    if(t1.times.length>=T1.MOVES)endCond();
+  }else if(t1.t0!==null){t1.errs++;flash(e.currentTarget)}
+});
+window.addEventListener('resize',()=>{if(t1.running)place()});
+
+/* ---------- Test 2 ---------- */
+const t2={order:[],vi:0,v:'A',round:0,t0:0,live:false};
+function info2(){$('#t2info').textContent='Dialog '+(t2.vi+1)+' von 2 · Runde '+Math.min(t2.round+1,R)+' von '+R}
+function showStart(){$('#startpt').hidden=false;t2.live=false}
+function nextVersion(){
+  t2.v=t2.order[t2.vi];t2.round=0;
+  $('#dlg').className='dlg v'+t2.v;$('#dlg').hidden=true;
+  $('#t2next').hidden=true;info2();showStart();
+}
+function startT2(){
+  t2.order=shuffle(['A','B']);state.first=t2.order[0];
+  state.dialog={A:{times:[],errs:0},B:{times:[],errs:0}};state.sample=false;
+  t2.vi=0;$('#t2btn').hidden=true;$('#t2done').hidden=true;nextVersion();
+}
+$('#t2btn').addEventListener('click',startT2);
+$('#startpt').addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  $('#startpt').hidden=true;$('#dlg').hidden=false;t2.t0=performance.now();t2.live=true;
+});
+$('#cancel').addEventListener('pointerdown',e=>{
+  e.preventDefault();e.stopPropagation();
+  if(!t2.live)return;
+  state.dialog[t2.v].errs++;flash($('#stage2'));
+});
+$('#ok').addEventListener('pointerdown',e=>{
+  e.preventDefault();e.stopPropagation();
+  if(!t2.live)return;
+  state.dialog[t2.v].times.push(performance.now()-t2.t0);
+  t2.live=false;$('#dlg').hidden=true;t2.round++;
+  if(t2.round<R){info2();setTimeout(showStart,400)}
+  else if(t2.vi===0){
+    $('#t2info').textContent='Dialog 1 geschafft';$('#t2next').hidden=false;
+  }else{
+    $('#t2info').textContent='Test 2 abgeschlossen';$('#t2done').hidden=false;
+    $('#t2btn').hidden=false;$('#t2btn').textContent='Test 2 wiederholen';
+  }
+});
+$('#t2next').addEventListener('click',()=>{t2.vi=1;nextVersion()});
+
+/* ---------- Auswertung ---------- */
+function regression(P){
+  const xs=P.map(p=>p.ID),ys=P.map(p=>p.mt),mx=mean(xs),my=mean(ys);
+  let sxy=0,sxx=0,syy=0;
+  P.forEach((p,i)=>{sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)**2;syy+=(ys[i]-my)**2});
+  const b=sxy/sxx,a=my-b*mx;
+  return{a,b,r2:syy?sxy*sxy/(sxx*syy):0};
+}
+function drawChart(P,g){
+  const W=560,H=300,L=52,B=36,T=14,Rr=14;
+  const xmax=Math.ceil(Math.max(...P.map(p=>p.ID))*2)/2+0.5;
+  const ymax=Math.ceil(Math.max(...P.map(p=>p.mt))*1.15/200)*200;
+  const X=v=>L+v/xmax*(W-L-Rr),Y=v=>H-B-v/ymax*(H-B-T);
+  let s='';
+  for(let v=0;v<=ymax;v+=ymax/4){s+='<line class="gr" x1="'+L+'" x2="'+(W-Rr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(L-8)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+fmt(v)+'</text>'}
+  for(let v=0;v<=xmax;v+=1){s+='<text x="'+X(v)+'" y="'+(H-B+16)+'" text-anchor="middle">'+v+'</text>'}
+  s+='<text x="'+((L+W-Rr)/2)+'" y="'+(H-4)+'" text-anchor="middle">Schwierigkeitsindex in bit</text>';
+  s+='<text x="12" y="'+(T+4)+'">ms</text>';
+  s+='<line class="ln" x1="'+X(0)+'" y1="'+Y(g.a)+'" x2="'+X(xmax)+'" y2="'+Y(g.a+g.b*xmax)+'"/>';
+  P.forEach(p=>{s+='<circle class="pt" cx="'+X(p.ID)+'" cy="'+Y(p.mt)+'" r="5"><title>Breite '+p.W+' px, Abstand '+p.D+' px: '+fmt(p.mt)+' ms</title></circle>'});
+  $('#chart').innerHTML=s;
+}
+function renderT1(){
+  const P=state.results,g=regression(P);
+  drawChart(P,g);
+  $('#reg').textContent='Gerade: Zeit = '+fmt(g.a)+' ms + '+fmt(g.b)+' ms · Schwierigkeitsindex. Bestimmtheitsmaß R² = '+g.r2.toFixed(2)+'.';
+  const mW=T1.W.map((w,i)=>mean(P.filter(p=>p.wi===i).map(p=>p.mt)));
+  const mD=T1.F.map((f,i)=>mean(P.filter(p=>p.fi===i).map(p=>p.mt)));
+  const okW=mW[0]>mW[1]&&mW[1]>mW[2],okD=mD[0]<mD[1]&&mD[1]<mD[2];
+  $('#h1').textContent='Breite: '+T1.W[0]+' px Ø '+fmt(mW[0])+' ms, '+T1.W[1]+' px Ø '+fmt(mW[1])+' ms, '+T1.W[2]+' px Ø '+fmt(mW[2])+' ms. Abstand kurz, mittel, lang: Ø '+fmt(mD[0])+', '+fmt(mD[1])+', '+fmt(mD[2])+' ms. '+
+    (okW&&okD?'Hypothese 1 wird von diesen Messwerten gestützt: Größere und nähere Ziele werden schneller getroffen.':'Hypothese 1 wird nur teilweise gestützt. Bei einer einzelnen Person sind solche Schwankungen normal.');
+  const rows=P.slice().sort((p,q)=>p.W-q.W||p.D-q.D);
+  $('#tbl').innerHTML='<tr><th>Breite</th><th>Abstand</th><th>Index</th><th>Ø Zeit</th><th>Fehlklicks</th></tr>'+
+    rows.map(p=>'<tr><td>'+p.W+' px</td><td>'+p.D+' px</td><td>'+p.ID.toFixed(2)+'</td><td>'+fmt(p.mt)+' ms</td><td>'+p.errs+'</td></tr>').join('');
+}
+function renderT2(){
+  const A=state.dialog.A,B=state.dialog.B,mA=mean(A.times),mB=mean(B.times),mx=Math.max(mA,mB);
+  const row=(name,m,e,cls)=>'<div><div class="l">'+name+': Ø '+fmt(m)+' ms · '+e+' Fehlklicks</div><div class="b '+cls+'" style="width:'+(m/mx*100)+'%"></div></div>';
+  $('#cmp').innerHTML=row('Original (kleiner OK-Button, rechts unten)',mA,A.errs,'n')+row('Redesign (großer OK-Button, näher am Start)',mB,B.errs,'');
+  const first=state.first==='A'?'Original':'Redesign';
+  const d=mA-mB;
+  $('#h2').textContent=(d>0?'Das Redesign war im Schnitt '+fmt(d)+' ms schneller ('+fmt(d/mA*100)+' %). ':'Das Redesign war in diesem Durchgang nicht schneller. ')+
+    'Fehlklicks: Original '+A.errs+', Redesign '+B.errs+'. Als Dialog 1 kam das '+first+'. Mit wenigen Testpersonen ist das ein Hinweis, kein Beweis.';
+}
+function exportText(){
+  const L=['Fitts-Law-Labor'+(state.sample?' (Beispieldaten)':'')];
+  if(state.results.length){L.push('Klick-Test: Breite;Abstand;Index;Zeit_ms;Fehlklicks');
+    state.results.slice().sort((p,q)=>p.W-q.W||p.D-q.D).forEach(p=>L.push([p.W,p.D,p.ID.toFixed(2),fmt(p.mt),p.errs].join(';')))}
+  const d=state.dialog;
+  if(d.A&&d.A.times.length===R&&d.B.times.length===R){L.push('Dialog-Test: Version;Zeit_ms;Fehlklicks');
+    L.push(['Original',fmt(mean(d.A.times)),d.A.errs].join(';'));L.push(['Redesign',fmt(mean(d.B.times)),d.B.errs].join(';'))}
+  state.fb.forEach((f,i)=>L.push('Feedback '+(i+1)+': '+[f.dev,f.pref,f.gen,f.chg].join(' | ')));
+  return L.join('\n');
+}
+function renderResults(){
+  const h1=state.results.length===9,d=state.dialog;
+  const h2=!!(d.A&&d.B&&d.A.times.length===R&&d.B.times.length===R);
+  $('#empty').hidden=h1||h2;$('#res1').hidden=!h1;$('#res2').hidden=!h2;$('#sampleTag').hidden=!state.sample;
+  if(h1)renderT1();
+  if(h2)renderT2();
+  $('#export').value=exportText();
+}
+$('#sampleBtn').addEventListener('click',()=>{
+  state.results=[];
+  T1.W.forEach((W,wi)=>T1.F.forEach((f,fi)=>{
+    const D=Math.round(520*f),ID=Math.log2(D/W+1);
+    state.results.push({W,D,wi,fi,ID,mt:140+135*ID+Math.sin(W*D)*35,errs:Math.max(0,Math.round(3-wi*1.2+(fi>1?1:0)))});
+  }));
+  state.dialog={A:{times:[1380,1210,1450,1300,1520,1260],errs:3},B:{times:[760,820,700,880,790,740],errs:0}};
+  state.first='A';state.sample=true;renderResults();
+});
+
+/* ---------- Feedback ---------- */
+$('#fb').addEventListener('submit',e=>{
+  e.preventDefault();
+  state.fb.push({dev:$('#dev').value,pref:$('#pref').value,gen:$('#gen').value.trim()||'-',chg:$('#chg').value.trim()||'-'});
+  $('#gen').value='';$('#chg').value='';
+  const ul=$('#fblist');ul.innerHTML='';
+  state.fb.forEach(f=>{const li=document.createElement('li');li.textContent=f.dev+', '+f.pref+'. Gestört: '+f.gen+'. Änderung: '+f.chg;ul.appendChild(li)});
+  $('#export').value=exportText();
+});
+$('#copy').addEventListener('click',async()=>{
+  const t=$('#export').value;
+  try{await navigator.clipboard.writeText(t);$('#copied').textContent='Kopiert.'}
+  catch(err){$('#export').select();$('#copied').textContent='Markiert. Kopiere mit Strg+C.'}
+});
+</script>
+</body>
+</html>
